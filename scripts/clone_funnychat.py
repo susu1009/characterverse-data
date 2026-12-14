@@ -113,7 +113,44 @@ def download_image(doc):
     return cid, False, err
 
 
-def to_item(doc, has_image):
+ROLE_CACHE = ROOT / ".cache" / "funnychat_roleinfo.json"
+
+
+def fetch_summary(cid):
+    """GET v2/characters/{id}/role-info → scene summary (the chat's opening context)."""
+    url = f"https://funnychat.win/v2/characters/{cid}/role-info"
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return cid, True, (json.load(r).get("summary") or "").strip()
+        except Exception as e:  # noqa: BLE001
+            if "404" in str(e):
+                return cid, True, ""  # no role-info: cache as empty so it is not retried
+            time.sleep(1 + attempt)
+    return cid, False, None
+
+
+def fetch_summaries(docs, workers):
+    cache = json.loads(ROLE_CACHE.read_text()) if ROLE_CACHE.exists() else {}
+    todo = [d["character_id"] for d in docs if d["character_id"] not in cache]
+    print(f"role-info: {len(docs) - len(todo)} cached, {len(todo)} to fetch…")
+    failed = 0
+    with ThreadPoolExecutor(workers) as pool:
+        futures = [pool.submit(fetch_summary, cid) for cid in todo]
+        for i, f in enumerate(as_completed(futures), 1):
+            cid, success, summary = f.result()
+            if success:
+                cache[cid] = summary
+            else:
+                failed += 1
+            if i % 500 == 0 or i == len(todo):
+                print(f"  {i}/{len(todo)} failed={failed}")
+                ROLE_CACHE.write_text(json.dumps(cache, ensure_ascii=False))
+    return cache
+
+
+def to_item(doc, has_image, summary=None):
     return {
         "id": doc["character_id"],
         "name": doc["name"].strip(),
@@ -126,6 +163,8 @@ def to_item(doc, has_image):
         "type": doc.get("type"),
         "image": f"funnychat/images/{doc['character_id']}.webp" if has_image else None,
         "greeting": (doc.get("greeting") or "").strip() or None,
+        # role-info summary: the scene shown above the greeting when the chat opens.
+        "summary": summary or None,
     }
 
 
@@ -170,7 +209,8 @@ def main():
     popular.mkdir(parents=True, exist_ok=True)
     for old in popular.glob("*.json"):
         old.unlink()
-    items = [to_item(d, d["character_id"] in ok) for d in docs]
+    summaries = fetch_summaries(docs, args.workers)
+    items = [to_item(d, d["character_id"] in ok, summaries.get(d["character_id"])) for d in docs]
     total_pages = math.ceil(len(items) / APP_PAGE)
     for n in range(total_pages):
         chunk = items[n * APP_PAGE:(n + 1) * APP_PAGE]
