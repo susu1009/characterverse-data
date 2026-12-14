@@ -157,6 +157,14 @@ def main():
             if i % 250 == 0 or i == len(docs):
                 print(f"  {i}/{len(docs)} ok={len(ok)} failed={len(failed)}")
 
+    # Drop avatars of characters that fell out of the list (ranking shifts between runs).
+    keep = {d["character_id"] for d in docs}
+    orphans = [p for p in (OUT / "images").glob("*.webp") if p.stem not in keep]
+    for p in orphans:
+        p.unlink()
+    if orphans:
+        print(f"removed {len(orphans)} orphan images")
+
     # Rebuild pages from scratch so a smaller run never leaves stale pages behind.
     popular = OUT / "en" / "popular"
     popular.mkdir(parents=True, exist_ok=True)

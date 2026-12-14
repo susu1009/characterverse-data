@@ -7,13 +7,13 @@
       "default_language": "en",
       "lists": {
         "popular": {
-          "pages": 209,
+          "pages": 417,
           "per_page": 48,
-          "items": 10000
+          "items": 20000
         }
       },
       "images": "funnychat/images/{id}.webp"
     }
   },
-  "version": 202612141139
+  "version": 202612141604
 }
