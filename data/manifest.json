@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "funnychat": {
+      "languages": [
+        "en"
+      ],
+      "default_language": "en",
+      "lists": {
+        "popular": {
+          "pages": 209,
+          "per_page": 48,
+          "items": 10000
+        }
+      },
+      "images": "funnychat/images/{id}.webp"
+    }
+  },
+  "version": 202612141139
+}
