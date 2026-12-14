@@ -15,10 +15,12 @@ Page format:
 ```json
 { "page": 1, "total_pages": 209, "items": [ { "id": "...", "name": "...", "title": "...",
   "tags": [], "creator": "...", "messages": 0, "rating": 0.0, "tokens": 0, "type": "STANDARD",
-  "image": "funnychat/images/<id>.webp", "greeting": "..." } ] }
+  "image": "funnychat/images/<id>.webp", "greeting": "...", "summary": "..." } ] }
 ```
 
-`image` is relative to `data/`. The app should read `manifest.json` first and only re-download
+`greeting` (opening message) and `summary` (scene context from the role-info API) carry everything
+the chat screen needs, so opening a character makes no API call. `summary` is null when the source
+has none. `image` is relative to `data/`. The app should read `manifest.json` first and only re-download
 pages when `version` changes.
 
 ## Rebuild
