@@ -13,7 +13,23 @@
         }
       },
       "images": "funnychat/images/{id}.webp"
+    },
+    "flowgpt": {
+      "languages": [
+        "en"
+      ],
+      "default_language": "en",
+      "lists": {
+        "popular": {
+          "en": {
+            "pages": 500,
+            "per_page": 20,
+            "items": 10000
+          }
+        }
+      },
+      "images": "flowgpt/images/{id}.webp"
     }
   },
-  "version": 202612141819
+  "version": 202612161132
 }
